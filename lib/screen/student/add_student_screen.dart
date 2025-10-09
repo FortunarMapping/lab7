@@ -1,24 +1,23 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../../model/exam.dart';
+import '../../model/student.dart';
 import 'package:http/http.dart' as http;
 
-class AddExamScreen extends StatefulWidget {
-  const AddExamScreen({super.key});
+class AddStudentScreen extends StatefulWidget {
+  const AddStudentScreen({super.key});
   @override
-  State<AddExamScreen> createState() => _AddExamScreenState();
+  State<AddStudentScreen> createState() => _AddStudentScreenState();
 }
 
-class _AddExamScreenState extends State<AddExamScreen> {
-  Exam? exam;
+class _AddStudentScreenState extends State<AddStudentScreen> {
+  Student? student;
   TextEditingController nameController = TextEditingController();
-  TextEditingController courseController = TextEditingController();
   TextEditingController codeController = TextEditingController();
-  TextEditingController pointController = TextEditingController();
+  String dropdownValue = "M";
   @override
   void initState() {
-    print("initState"); // สาํ หรบั ทดสอบ
-    exam = Exam(id: "",courseCode: "", studentCode: "", point: "M");
+    print("initState"); // สาํ หรบั ทดสอบ    
+    student = Student(studentCode: "", studentName: "", gender: "M");
     super.initState();
   }
 
@@ -26,16 +25,15 @@ class _AddExamScreenState extends State<AddExamScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Add Exam"),
+        title: const Text("Add Student"),
         actions: [
           IconButton(
             onPressed: () async {
-              int rt = await insertExam(
-                Exam(
-                  id: codeController.text,
-                  courseCode: courseController.text,
-                  studentCode: nameController.text,
-                  point: pointController.text,
+              int rt = await insertStudent(
+                Student(
+                  studentCode: codeController.text,
+                  studentName: nameController.text,
+                  gender: dropdownValue,
                 ),
               );
               if (rt != 0) {
@@ -53,9 +51,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
           children: [
             TextField(
               controller: codeController,
+              enabled: true,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                labelText: 'Course Code',
+                labelText: 'Student Code',
               ),
             ),
             const SizedBox(height: 10),
@@ -63,18 +62,30 @@ class _AddExamScreenState extends State<AddExamScreen> {
               controller: nameController,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                labelText: 'Student code',
+                labelText: 'Student Name',
               ),
             ),
             const SizedBox(height: 10),
-            TextField(
-              controller: pointController,
+            DropdownButtonFormField<String>(
+              value: dropdownValue,
+              onChanged: (String? value) {
+                setState(() {
+                  dropdownValue = value!;
+                });
+              },
               decoration: const InputDecoration(
+                labelText: 'Gender',
                 border: OutlineInputBorder(),
-                labelText: 'Point',
               ),
+              items: ['F', 'M'].map<DropdownMenuItem<String>>((String value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Row(
+                    children: [const SizedBox(width: 10), Text(value)],
+                  ),
+                );
+              }).toList(),
             ),
-            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -82,16 +93,16 @@ class _AddExamScreenState extends State<AddExamScreen> {
   }
 }
 
-Future<int> insertExam(Exam exam) async {
+Future<int> insertStudent(Student student) async {
   final response = await http.post(
-    Uri.parse('http://172.16.44.23:8080/api/exam.php'),
+    Uri.parse('http://10.189.141.53:8080/api/student.php'),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'course_code': exam.courseCode,
-      'student_code': exam.studentCode,
-      'point': exam.point,
+      'student_code': student.studentCode,
+      'student_name': student.studentName,
+      'gender': student.gender,
     }),
   );
   return response.statusCode;

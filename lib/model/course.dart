@@ -1,3 +1,4 @@
+
 class Course {
   final String courseCode;
   final String courseName;

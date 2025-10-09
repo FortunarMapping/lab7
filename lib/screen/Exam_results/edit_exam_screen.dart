@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../model/exam.dart';
+import '../../model/course.dart';
+import '../../model/student.dart';
 import 'package:http/http.dart' as http;
 
 class EditExamScreen extends StatefulWidget {
@@ -13,18 +15,61 @@ class EditExamScreen extends StatefulWidget {
 class _EditExamScreenState extends State<EditExamScreen> {
   Exam? exam;
   TextEditingController codeController = TextEditingController();
-  String nameController = "";
-  String courseController = "";
   TextEditingController pointController = TextEditingController();
+  List<Student> studentList = []; // ✅ เก็บ course จาก DB
+  String? selectedStudent;
+  List<Course> courseList = []; // ✅ เก็บ course จาก DB
+  String? selectedCourse;
   @override
   void initState() {
     print("initState"); // สาํ หรบั ทดสอบ
     super.initState();
     exam = widget.exam!;
     codeController.text = exam!.id;
-    courseController = exam!.courseCode;
-    nameController = exam!.studentCode;
+    selectedStudent = exam!.studentCode;
+    selectedCourse = exam!.courseCode;
     pointController.text = exam!.point;
+
+    fetchCourses();
+    fetchStudents();
+  }
+
+  Future<void> fetchCourses() async {
+    final response = await http.get(
+      Uri.parse("http://10.189.141.53:8080/api/course.php"),
+    );
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      // ✅ กรองไม่ให้ซ้ำด้วย courseCode
+      final uniqueCodes = data.map((e) => e['course_code']).toSet().toList();
+
+      setState(() {
+        courseList = uniqueCodes
+            .map((code) => Course(courseCode: code, courseName: "", credit: ""))
+            .toList();
+      });
+    }
+  }
+
+  Future<void> fetchStudents() async {
+    final response = await http.get(
+      Uri.parse("http://10.189.141.53:8080/api/Student.php"),
+    );
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      // ✅ กรองไม่ให้ซ้ำด้วย courseCode
+      final uniqueCodes = data.map((e) => e['student_code']).toSet().toList();
+
+      setState(() {
+        studentList = uniqueCodes
+            .map(
+              (code) => Student(studentCode: code, studentName: "", gender: ""),
+            )
+            .toList();
+      });
+    }
   }
 
   @override
@@ -38,8 +83,8 @@ class _EditExamScreenState extends State<EditExamScreen> {
               int rt = await updateExam(
                 Exam(
                   id: exam!.id,
-                  courseCode: courseController,
-                  studentCode: nameController,
+                  courseCode: selectedCourse ?? "",
+                  studentCode: selectedStudent ?? "",
                   point: pointController.text,
                 ),
               );
@@ -57,45 +102,43 @@ class _EditExamScreenState extends State<EditExamScreen> {
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             DropdownButtonFormField<String>(
-              value: courseController,
-              onChanged: (String? value) {
+              value: selectedStudent,
+              items: studentList.map((s) {
+                return DropdownMenuItem<String>(
+                  value: s.studentCode,
+                  child: Text(s.studentCode),
+                );
+              }).toList(),
+              onChanged: (value) {
                 setState(() {
-                  courseController = value!;
+                  selectedStudent = value;
                 });
               },
               decoration: const InputDecoration(
-                labelText: 'Course code',
                 border: OutlineInputBorder(),
+                labelText: "Student Code",
               ),
-              items: ['F', 'M'].map<DropdownMenuItem<String>>((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Row(
-                    children: [const SizedBox(width: 10), Text(value)],
-                  ),
-                );
-              }).toList(),
             ),
+            const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              value: nameController,
-              onChanged: (String? value) {
+              value: selectedCourse,
+              items: courseList.map((c) {
+                return DropdownMenuItem<String>(
+                  value: c.courseCode,
+                  child: Text(c.courseCode),
+                );
+              }).toList(),
+              onChanged: (value) {
                 setState(() {
-                  nameController = value!;
+                  selectedCourse = value;
                 });
               },
               decoration: const InputDecoration(
-                labelText: 'Student code',
                 border: OutlineInputBorder(),
+                labelText: "Course Code",
               ),
-              items: ['F', 'M'].map<DropdownMenuItem<String>>((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Row(
-                    children: [const SizedBox(width: 10), Text(value)],
-                  ),
-                );
-              }).toList(),
             ),
+            const SizedBox(height: 10),
             TextField(
               controller: pointController,
               decoration: const InputDecoration(
@@ -113,17 +156,14 @@ class _EditExamScreenState extends State<EditExamScreen> {
 
 Future<int> updateExam(Exam exam) async {
   final response = await http.put(
-    Uri.parse(
-      'http://172.16.44.23:8080/api/exam.php?exam_code=' +
-          exam.id,
-    ),
+    Uri.parse('http://10.189.141.53:8080/api/exam.php?id=${exam.id}'),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'exam_code': exam.courseCode,
-      'exam_name': exam.studentCode,
-      'gender': exam.point,
+      'course_code': exam.courseCode,
+      'student_code': exam.studentCode,
+      'point': exam.point,
     }),
   );
   if (response.statusCode == 200) {

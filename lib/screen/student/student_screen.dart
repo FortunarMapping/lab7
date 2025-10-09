@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:lab7_102/model/student.dart';
-import 'package:lab7_102/screen/student/add_student_screen.dart';
+import '/model/student.dart';
+import '/model/course.dart';
+import '../Exam_results/exam_screen.dart';
+import 'add_student_screen.dart';
 import 'edit_student_screen.dart';
 
 class StudentScreen extends StatefulWidget {
@@ -19,17 +21,20 @@ class StudentScreen extends StatefulWidget {
 class _StudentScreenState extends State<StudentScreen> {
   // กาํนหดตวัแปรขอ้ มูล students
   late Future<List<Student>> students;
+  late Future<List<Course>> courses;
   @override
   void initState() {
     print("initState"); // สาํ หรบั ทดสอบ
     super.initState();
     students = fetchStudents();
+    courses = fetchCourses();
   }
 
   void _refreshData() {
     setState(() {
       print("setState"); // สาํ หรบั ทดสอบ
       students = fetchStudents();
+      courses = fetchCourses();
     });
   }
 
@@ -86,7 +91,29 @@ class _StudentScreenState extends State<StudentScreen> {
               onTap: () {
                 Navigator.pushNamed(context, '/third');
               },
+            ),const Divider(),
+            FutureBuilder<List<Course>>(
+              future: courses,
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const CircularProgressIndicator();
+                return Column(
+                  children: snapshot.data!.map((s) {
+                    return ListTile(
+                      title: Text('${s.courseCode} - ${s.courseName}'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ExamScreen(courseCode: s.courseCode),
+                          ),
+                        );
+                      },
+                    );
+                  }).toList(),
+                );
+              },
             ),
+            const Divider(),
           ],
         ),
       ),
@@ -247,7 +274,7 @@ class _StudentScreenState extends State<StudentScreen> {
 Future<List<Student>> fetchStudents() async {
   // ทาํการดึงขอ้ มูลจาก server ตาม url ทีÉกาํหนด
   final response = await http.get(
-    Uri.parse('http://172.16.44.23:8080/api/student.php'),
+    Uri.parse('http://10.189.141.53:8080/api/student.php'),
   );
   // เมืÉอมีขอ้ มูลกลบั มา
   if (response.statusCode == 200) {
@@ -267,10 +294,26 @@ List<Student> parsestudents(String responseBody) {
   return parsed.map<Student>((json) => Student.fromJson(json)).toList();
 }
 
+Future<List<Course>> fetchCourses() async {
+  final response = await http.get(
+    Uri.parse('http://10.189.141.53:8080/api/course.php'),
+  );
+  if (response.statusCode == 200) {
+    return compute(parsecourses, response.body);
+  } else {
+    throw Exception('Failed to load Course');
+  }
+}
+
+List<Course> parsecourses(String responseBody) {
+  final parsed = jsonDecode(responseBody).cast<Map<String, dynamic>>();
+  return parsed.map<Course>((json) => Course.fromJson(json)).toList();
+}
+
 Future<int> deleteStudent(Student student) async {
   final response = await http.delete(
     Uri.parse(
-      'http://172.16.44.23:8080/api/student.php?student_code=${student.studentCode}',
+      'http://10.189.141.53:8080/api/student.php?student_code=${student.studentCode}',
     ),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',

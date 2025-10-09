@@ -3,33 +3,34 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:lab7_102/model/exam.dart';
-import 'add_exam_screen.dart';
-import 'edit_exam_screen.dart';
+import '/model/course.dart';
+import '../Exam_results/exam_screen.dart';
+import 'add_course_screen.dart';
+import 'edit_course_screen.dart';
 
-class ExamScreen extends StatefulWidget {
-  static const routeName = '/third';
-  const ExamScreen({Key? key}) : super(key: key);
+class CourseScreen extends StatefulWidget {
+  static const routeName = '/second';
+  const CourseScreen({Key? key}) : super(key: key);
   @override
   State<StatefulWidget> createState() {
-    return _ExamScreenState();
+    return _CourseScreenState();
   }
 }
 
-class _ExamScreenState extends State<ExamScreen> {
-  // กาํนหดตวัแปรขอ้ มูล exams
-  late Future<List<Exam>> exams;
+class _CourseScreenState extends State<CourseScreen> {
+  // กาํนหดตวัแปรขอ้ มูล courses
+  late Future<List<Course>> courses;
   @override
   void initState() {
     print("initState"); // สาํ หรบั ทดสอบ
     super.initState();
-    exams = fetchExams();
+    courses = fetchCourses();
   }
 
   void _refreshData() {
     setState(() {
       print("setState"); // สาํ หรบั ทดสอบ
-      exams = fetchExams();
+      courses = fetchCourses();
     });
   }
 
@@ -38,17 +39,17 @@ class _ExamScreenState extends State<ExamScreen> {
     print("build"); // สาํ หรบั ทดสอบ
     return Scaffold(
       appBar: AppBar(
-        title: Text('Exam'),
+        title: Text('Course'),
         actions: [
           IconButton(
             onPressed: () async {
               final result = await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => AddExamScreen()),
+                MaterialPageRoute(builder: (context) => AddCourseScreen()),
               );
               if (result == true) {
                 setState(() {
-                  exams = fetchExams();
+                  courses = fetchCourses();
                 });
               }
             },
@@ -82,18 +83,40 @@ class _ExamScreenState extends State<ExamScreen> {
               },
             ),
             ListTile(
-              title: const Text('Course'),
+              title: const Text('Exam results'),
               onTap: () {
-                Navigator.pushNamed(context, '/second');
+                Navigator.pushNamed(context, '/third');
+              },
+            ),const Divider(),
+            FutureBuilder<List<Course>>(
+              future: courses,
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const CircularProgressIndicator();
+                return Column(
+                  children: snapshot.data!.map((s) {
+                    return ListTile(
+                      title: Text('${s.courseCode} - ${s.courseName}'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ExamScreen(courseCode: s.courseCode),
+                          ),
+                        );
+                      },
+                    );
+                  }).toList(),
+                );
               },
             ),
+            const Divider(),
           ],
         ),
       ),
       body: Center(
-        child: FutureBuilder<List<Exam>>(
+        child: FutureBuilder<List<Course>>(
           // ชนิดของขอ้ มูล
-          future: exams, // ขอ้ มูล Future
+          future: courses, // ขอ้ มูล Future
           builder: (context, snapshot) {
             print("builder"); // สาํหรับทดสอบ
             print(snapshot.connectionState); // สาํ หรบั ทดสอบ
@@ -130,13 +153,13 @@ class _ExamScreenState extends State<ExamScreen> {
                             itemCount: snapshot.data!.length,
                             itemBuilder: (context, index) {
                               return ListTile(
-                                title: Text(snapshot.data![index].studentCode),
+                                title: Text(snapshot.data![index].courseName),
                                 subtitle: Text(
                                   snapshot.data![index].courseCode,
                                 ),
                                 trailing: Wrap(
                                   children: [
-                                    Text('${snapshot.data![index].point} point'),
+                                    Text('${snapshot.data![index].credit} credit'),
                                     IconButton(
                                       onPressed: () async {
                                         // รอผลจากหน้าที่แก้ไข
@@ -144,8 +167,8 @@ class _ExamScreenState extends State<ExamScreen> {
                                           context,
                                           MaterialPageRoute(
                                             builder: (context) =>
-                                                EditExamScreen(
-                                                  exam:
+                                                EditCourseScreen(
+                                                  course:
                                                       snapshot.data![index],
                                                 ),
                                           ),
@@ -153,7 +176,7 @@ class _ExamScreenState extends State<ExamScreen> {
                                         // ถ้ามีการแก้ไข ให้รีเฟรช list
                                         if (result == true) {
                                           setState(() {
-                                            exams = fetchExams();
+                                            courses = fetchCourses();
                                           });
                                         }
                                       },
@@ -171,7 +194,7 @@ class _ExamScreenState extends State<ExamScreen> {
                                                     "Do you want to delete: " +
                                                         snapshot
                                                             .data![index]
-                                                            .studentCode,
+                                                            .courseName,
                                                   ),
                                                 ),
                                                 actions: <Widget>[
@@ -184,12 +207,12 @@ class _ExamScreenState extends State<ExamScreen> {
                                                           Colors.redAccent,
                                                     ),
                                                     onPressed: () async {
-                                                      await deleteExam(
+                                                      await deleteCourse(
                                                         snapshot.data![index],
                                                       );
                                                       setState(() {
-                                                        exams =
-                                                            fetchExams();
+                                                        courses =
+                                                            fetchCourses();
                                                       });
                                                       Navigator.pop(context);
                                                     },
@@ -244,34 +267,34 @@ class _ExamScreenState extends State<ExamScreen> {
   }
 }
 
-// สรัางฟังกช์ นัÉ ดึงขอ้ มูล คืนค่ากลบั มาเป็นขอ้ มูล Future ประเภท List ของ Exam
-Future<List<Exam>> fetchExams() async {
+// สรัางฟังกช์ นัÉ ดึงขอ้ มูล คืนค่ากลบั มาเป็นขอ้ มูล Future ประเภท List ของ Course
+Future<List<Course>> fetchCourses() async {
   // ทาํการดึงขอ้ มูลจาก server ตาม url ทีÉกาํหนด
   final response = await http.get(
-    Uri.parse('http://172.16.44.23:8080/api/exam.php'),
+    Uri.parse('http://10.189.141.53:8080/api/course.php'),
   );
   // เมืÉอมีขอ้ มูลกลบั มา
   if (response.statusCode == 200) {
-    // ส่งขอ้ มูลทÉเป็ น ี JSON String data ไปทาํการแปลง เป็นขอ้ มูล List<Exam
-    // โดยใชค้าํสัÉง compute ทาํงานเบÊืองหลงั เรียกใชฟ้ ังกช์ นชื ัÉ Éอ parseexams
+    // ส่งขอ้ มูลทÉเป็ น ี JSON String data ไปทาํการแปลง เป็นขอ้ มูล List<Course
+    // โดยใชค้าํสัÉง compute ทาํงานเบÊืองหลงั เรียกใชฟ้ ังกช์ นชื ัÉ Éอ parsecourses
     // ส่งขอ้ มูล JSON String data ผา่ นตวัแปร response.body
-    return compute(parseexams, response.body);
+    return compute(parsecourses, response.body);
   } else {
     // กรณี error
-    throw Exception('Failed to load Exam');
+    throw Exception('Failed to load Course');
   }
 }
 
-// ฟังกช์ นÉัแปลงขอ้ มูล JSON String data เป็ น เป็นขอ้ มูล List<Exam>
-List<Exam> parseexams(String responseBody) {
+// ฟังกช์ นÉัแปลงขอ้ มูล JSON String data เป็ น เป็นขอ้ มูล List<Course>
+List<Course> parsecourses(String responseBody) {
   final parsed = jsonDecode(responseBody).cast<Map<String, dynamic>>();
-  return parsed.map<Exam>((json) => Exam.fromJson(json)).toList();
+  return parsed.map<Course>((json) => Course.fromJson(json)).toList();
 }
 
-Future<int> deleteExam(Exam exam) async {
+Future<int> deleteCourse(Course course) async {
   final response = await http.delete(
     Uri.parse(
-      'http://172.16.44.23:8080/api/exam.php?exam_code=${exam.id}',
+      'http://10.189.141.53:8080/api/course.php?course_code=${course.courseCode}',
     ),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
@@ -284,6 +307,6 @@ Future<int> deleteExam(Exam exam) async {
   } else {
     // If the server did not return a 200 OK response,
     // then throw an exception.
-    throw Exception('Failed to delete exam.');
+    throw Exception('Failed to delete course.');
   }
 }

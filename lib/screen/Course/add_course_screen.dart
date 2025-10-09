@@ -1,23 +1,23 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../../model/student.dart';
+import '../../model/course.dart';
 import 'package:http/http.dart' as http;
 
-class AddStudentScreen extends StatefulWidget {
-  const AddStudentScreen({super.key});
+class AddCourseScreen extends StatefulWidget {
+  const AddCourseScreen({super.key});
   @override
-  State<AddStudentScreen> createState() => _AddStudentScreenState();
+  State<AddCourseScreen> createState() => _AddCourseScreenState();
 }
 
-class _AddStudentScreenState extends State<AddStudentScreen> {
-  Student? student;
+class _AddCourseScreenState extends State<AddCourseScreen> {
+  Course? course;
   TextEditingController nameController = TextEditingController();
   TextEditingController codeController = TextEditingController();
-  String dropdownValue = "M";
+  TextEditingController creditController = TextEditingController();
   @override
   void initState() {
-    print("initState"); // สาํ หรบั ทดสอบ    
-    student = Student(studentCode: "", studentName: "", gender: "M");
+    print("initState"); // สาํ หรบั ทดสอบ
+    course = Course(courseCode: "", courseName: "", credit: "M");
     super.initState();
   }
 
@@ -25,15 +25,15 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Add Student"),
+        title: const Text("Add Course"),
         actions: [
           IconButton(
             onPressed: () async {
-              int rt = await insertStudent(
-                Student(
-                  studentCode: codeController.text,
-                  studentName: nameController.text,
-                  gender: dropdownValue,
+              int rt = await insertCourse(
+                Course(
+                  courseCode: codeController.text,
+                  courseName: nameController.text,
+                  credit: creditController.text,
                 ),
               );
               if (rt != 0) {
@@ -51,10 +51,9 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
           children: [
             TextField(
               controller: codeController,
-              enabled: true,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                labelText: 'Student Code',
+                labelText: 'Course Code',
               ),
             ),
             const SizedBox(height: 10),
@@ -62,30 +61,18 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
               controller: nameController,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                labelText: 'Student Name',
+                labelText: 'Course Name',
               ),
             ),
             const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: dropdownValue,
-              onChanged: (String? value) {
-                setState(() {
-                  dropdownValue = value!;
-                });
-              },
+            TextField(
+              controller: creditController,
               decoration: const InputDecoration(
-                labelText: 'Gender',
                 border: OutlineInputBorder(),
+                labelText: 'Credit',
               ),
-              items: ['F', 'M'].map<DropdownMenuItem<String>>((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Row(
-                    children: [const SizedBox(width: 10), Text(value)],
-                  ),
-                );
-              }).toList(),
             ),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -93,16 +80,16 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
   }
 }
 
-Future<int> insertStudent(Student student) async {
+Future<int> insertCourse(Course course) async {
   final response = await http.post(
-    Uri.parse('http://172.16.44.23:8080/api/student.php'),
+    Uri.parse('http://10.189.141.53:8080/api/course.php'),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'student_code': student.studentCode,
-      'student_name': student.studentName,
-      'gender': student.gender,
+      'course_code': course.courseCode,
+      'course_name': course.courseName,
+      'credit': course.credit,
     }),
   );
   return response.statusCode;

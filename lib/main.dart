@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:lab7_102/screen/Course/Course_screen.dart';
-import 'package:lab7_102/screen/Exam_results/exam_screen.dart';
+import '../screen/Course/Course_screen.dart';
+import '../screen/Exam_results/exam_screen.dart';
 import 'screen/student/student_screen.dart';
 
 void main() {

@@ -14,10 +14,9 @@ $requestMethod = $_SERVER["REQUEST_METHOD"];
 //ตรวจสอบหากใช้Method GET
 if ($requestMethod == 'GET') {
     //ตรวจสอบการส่งค่า code
-    if (isset($_GET['id']) && !empty($_GET['id'])) {
-        $id = $_GET['id'];
-        //คาํสัÉง SQL กรณี มีการส่งค่า id มาให้แสดงเฉพาะขอ้ มูลของ code นัÊน
-        $sql = "SELECT * FROM exam_results WHERE id = '$id'";
+    if (isset($_GET['course_code']) && !empty($_GET['course_code'])) {
+        $course_code = $_GET['course_code'];
+        $sql = "SELECT * FROM exam_results WHERE course_code = '$course_code'";
     } else {
         //คาํสัÉง SQL แสดงขอ้ มูลทÊงหมด ั
         $sql = "SELECT * FROM exam_results";

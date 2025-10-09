@@ -1,43 +1,43 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../../model/student.dart';
+import '../../model/course.dart';
 import 'package:http/http.dart' as http;
 
-class EditStudentScreen extends StatefulWidget {
-  final Student? student;
-  const EditStudentScreen({super.key, this.student});
+class EditCourseScreen extends StatefulWidget {
+  final Course? course;
+  const EditCourseScreen({super.key, this.course});
   @override
-  State<EditStudentScreen> createState() => _EditStudentScreenState();
+  State<EditCourseScreen> createState() => _EditCourseScreenState();
 }
 
-class _EditStudentScreenState extends State<EditStudentScreen> {
-  Student? student;
+class _EditCourseScreenState extends State<EditCourseScreen> {
+  Course? course;
   TextEditingController nameController = TextEditingController();
   TextEditingController codeController = TextEditingController();
-  String dropdownValue = "";
+  TextEditingController creditController = TextEditingController();
   @override
   void initState() {
     print("initState"); // สาํ หรบั ทดสอบ
     super.initState();
-    student = widget.student!;
-    codeController.text = student!.studentCode;
-    nameController.text = student!.studentName;
-    dropdownValue = student!.gender;
+    course = widget.course!;
+    codeController.text = course!.courseCode;
+    nameController.text = course!.courseName;
+    creditController.text = course!.credit;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Edit Student"),
+        title: const Text("Edit Course"),
         actions: [
           IconButton(
             onPressed: () async {
-              int rt = await updateStudent(
-                Student(
-                  studentCode: student!.studentCode,
-                  studentName: nameController.text,
-                  gender: dropdownValue,
+              int rt = await updateCourse(
+                Course(
+                  courseCode: course!.courseCode,
+                  courseName: nameController.text,
+                  credit: creditController.text,
                 ),
               );
               if (rt != 0) {
@@ -58,7 +58,7 @@ class _EditStudentScreenState extends State<EditStudentScreen> {
               enabled: false,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                labelText: 'Student Code',
+                labelText: 'Course Code',
               ),
             ),
             const SizedBox(height: 10),
@@ -66,30 +66,18 @@ class _EditStudentScreenState extends State<EditStudentScreen> {
               controller: nameController,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                labelText: 'Student Name',
+                labelText: 'Course Name',
               ),
             ),
             const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: dropdownValue,
-              onChanged: (String? value) {
-                setState(() {
-                  dropdownValue = value!;
-                });
-              },
+            TextField(
+              controller: creditController,
               decoration: const InputDecoration(
-                labelText: 'Gender',
                 border: OutlineInputBorder(),
+                labelText: 'Credit',
               ),
-              items: ['F', 'M'].map<DropdownMenuItem<String>>((String value) {
-                return DropdownMenuItem<String>(
-                  value: value,
-                  child: Row(
-                    children: [const SizedBox(width: 10), Text(value)],
-                  ),
-                );
-              }).toList(),
             ),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -97,19 +85,19 @@ class _EditStudentScreenState extends State<EditStudentScreen> {
   }
 }
 
-Future<int> updateStudent(Student student) async {
+Future<int> updateCourse(Course course) async {
   final response = await http.put(
     Uri.parse(
-      'http://172.16.44.23:8080/api/student.php?student_code=' +
-          student.studentCode,
+      'http://10.189.141.53:8080/api/course.php?course_code=' +
+          course.courseCode,
     ),
     headers: <String, String>{
       'Content-Type': 'application/json; charset=UTF-8',
     },
     body: jsonEncode(<String, String>{
-      'student_code': student.studentCode,
-      'student_name': student.studentName,
-      'gender': student.gender,
+      'course_code': course.courseCode,
+      'course_name': course.courseName,
+      'credit': course.credit,
     }),
   );
   if (response.statusCode == 200) {
@@ -119,6 +107,6 @@ Future<int> updateStudent(Student student) async {
   } else {
     // If the server did not return a 200 OK response,
     // then throw an exception.
-    throw Exception('Failed to update student.');
+    throw Exception('Failed to update course.');
   }
 }
